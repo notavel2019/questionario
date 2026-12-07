@@ -52,3 +52,14 @@ Abra a do Tailscale no celular. O certificado é autoassinado: aceite o aviso um
 | Windows | gdigrab, compila; **não testado em máquina real** | SendInput, compila; **não testado** |
 | macOS | avfoundation, compila; não testado | ainda não implementado (só visualização) |
 Wayland não é suportado (x11grab).
+
+## Publicar a landing page (Firebase Hosting → remoto.notavel.com.br)
+```sh
+npm i -g firebase-tools && firebase login
+cd tailremote
+firebase hosting:sites:create remoto-notavel --project SEU_PROJETO   # site separado do app Next.js
+firebase deploy --only hosting --project SEU_PROJETO
+```
+Depois, no Console do Firebase → Hosting → site `remoto-notavel` → **Adicionar domínio personalizado** →
+`remoto.notavel.com.br`, e crie no DNS os registros que ele mostrar (TXT de verificação + A/CNAME). O SSL é automático.
+O `.exe` vai em `site/downloads/tailremote-windows-amd64.exe` (gere com `./build.sh`).
