@@ -67,7 +67,7 @@ Depois, no Console do Firebase → Hosting → site `remoto-notavel` → **Adici
 O `.exe` vai em `site/downloads/tailremote-windows-amd64.exe` (gere com `./build.sh`).
 
 ## Girar a tela (paisagem)
-O celular acompanha a rotação automática. Se ela estiver travada (comum no iPhone), toque em **↻ Girar** na barra: a interface gira 90° (toque de novo para girar para o outro lado e de novo para voltar). Em paisagem a barra fica mais compacta, e **Tela cheia** tenta travar em paisagem no Android.
+O celular acompanha a rotação automática. Se ela estiver travada (comum no iPhone), toque em **↻ Girar** na barra: a interface gira 90° (toque de novo para girar para o outro lado e de novo para voltar). Como o teclado do sistema só gira com o aparelho, no modo girado o botão **⌨** abre um **teclado próprio** (em português: `ç`, acentos `´ ` ^ ~` + letra, maiúsculas, números e símbolos), que gira junto com a tela. Na vertical continua o teclado do sistema. Em paisagem a barra fica mais compacta, e **Tela cheia** tenta travar em paisagem no Android.
 
 ## Vários monitores
 O agente lista os monitores (número, tamanho, posição, "Principal") e o celular mostra uma miniatura ao vivo de cada um

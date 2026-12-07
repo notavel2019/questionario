@@ -40,7 +40,7 @@ PY
 # Manifestos do winget (o hash vem do zip que será publicado em remoto.notavel.com.br)
 python3 - <<'PY'
 import os
-ver = "1.1.1"
+ver = "1.1.2"
 sha = open('site/downloads/SHA256.txt').read().split()[0].upper()
 d = f'dist/winget/Notavel.AcessoRemoto/{ver}'
 os.makedirs(d, exist_ok=True)

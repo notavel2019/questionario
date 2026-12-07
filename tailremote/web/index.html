@@ -46,6 +46,19 @@
   .mcard img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #000; }
   .mcard div { padding: 10px 12px; font-size: 15px; font-weight: 600; } .mcard small { display: block; color: #aab1bf; font-weight: 400; margin-top: 2px; }
   #monClose { position: absolute; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); height: 48px; border: 0; border-radius: 12px; background: #2b7fff; color: #fff; font: 600 16px system-ui; }
+  #vkb { position: absolute; left: 0; right: 0; bottom: calc(var(--bar) + env(safe-area-inset-bottom)); z-index: 3;
+    background: #101216; border-top: 1px solid #2a2d35; padding: 6px 6px 4px; touch-action: manipulation; }
+  #vkb[hidden] { display: none; }
+  #vkb .r { display: flex; gap: 5px; margin-bottom: 5px; }
+  #vkb button { flex: 1 1 0; min-width: 0; height: var(--kh, 42px); border: 0; border-radius: 8px; background: #2b2f39; color: #f2f4f8;
+    font: 600 18px system-ui, sans-serif; padding: 0; }
+  #vkb button.down { background: #4a5163; }
+  #vkb button.fn { background: #1d2027; flex: 1.5; font-size: 15px; }
+  #vkb button.on { background: #2b7fff; } #vkb button.lock { background: #1d5fd0; }
+  #vkb button.sp { flex: 4; }
+  #app.compact #vkb { --kh: 34px; padding: 4px 6px 1px; } #app.compact #vkb .r { margin-bottom: 4px; }
+  #app.vk #stage { bottom: calc(var(--bar) + var(--vkh, 180px) + env(safe-area-inset-bottom)); }
+  #app.nobar #vkb { bottom: 0; } #app.nobar.vk #stage { bottom: var(--vkh, 180px); }
   #kb { position: fixed; left: -100px; top: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; }
 </style>
 </head>
@@ -54,6 +67,7 @@
 <div id="stage"><canvas id="cv" width="16" height="9"></canvas><div id="cursor"></div></div>
 <div id="hud">…</div>
 <div id="msg">Conectando…</div>
+<div id="vkb" hidden></div>
 <div id="bar">
   <button id="bKb">⌨</button>
   <button id="bMode">Touchpad</button>
@@ -197,7 +211,7 @@ function applyRot() {
   else if (rot === 270) { app.style.width = H + 'px'; app.style.height = W + 'px'; app.style.transform = `translate(0,${H}px) rotate(-90deg)`; }
   else { app.style.width = '100%'; app.style.height = '100%'; app.style.transform = 'none'; }
   app.classList.toggle('compact', (rot ? W : H) < 520);
-  layout();
+  if (rot === 0 && VK.open) vkToggle(false); else if (VK.open) vkSize(); else layout();
 }
 // converte coordenadas da tela (toque) para o sistema local do #app (já girado)
 function toLocal(X, Y) {
@@ -420,14 +434,76 @@ kb.addEventListener('keydown', e => {
     hold.forEach(m => send({ t: 'k', k: m[0], d: false }));
   }
 });
-kb.addEventListener('blur', () => { kb.value = ''; kbPrev = ''; $('bKb').classList.remove('on'); });
+kb.addEventListener('blur', () => { kb.value = ''; kbPrev = ''; if (!VK.open) $('bKb').classList.remove('on'); });
 kb.addEventListener('focus', () => $('bKb').classList.add('on'));
 
 // ---------------- barra de ferramentas ----------------
 function btn(id, fn) { $(id).addEventListener('click', e => { e.preventDefault(); fn(e); }); }
 // mantém o foco do teclado virtual enquanto usa a barra
 $('bar').addEventListener('pointerdown', e => { if (document.activeElement === kb && e.target.id !== 'bKb') e.preventDefault(); });
-btn('bKb', () => { document.activeElement === kb ? kb.blur() : kb.focus(); });
+
+// ---------------- teclado próprio (gira junto com a tela) ----------------
+// O teclado do sistema só gira com o aparelho; no modo "Girar" usamos este, que é parte da página.
+const VK = { open: false, layer: 'abc', shift: 0, dead: '' };      // shift: 0 = off, 1 = próxima letra, 2 = caps lock
+const VK_ABC = ['qwertyuiop', 'asdfghjklç', '⇧zxcvbnm⌫'];
+const VK_SYM = ['1234567890', '@#$%&*-+()', '!"\':;/?_⌫'];
+const DEAD = { '´': '́', '`': '̀', '^': '̂', '~': '̃' };
+function vkBuild() {
+  const box = $('vkb'); box.innerHTML = '';
+  const rows = VK.layer === 'abc' ? VK_ABC : VK_SYM;
+  const row = keys => { const d = document.createElement('div'); d.className = 'r'; keys.forEach(k => d.appendChild(k)); box.appendChild(d); };
+  const key = (label, act, cls = '') => { const b = document.createElement('button'); b.textContent = label; b.dataset.k = act; if (cls) b.className = cls; return b; };
+  rows.forEach((r, ri) => row([...r].map(c => {
+    if (c === '⇧') return key('⇧', 'shift', 'fn' + (VK.shift ? (VK.shift === 2 ? ' lock' : ' on') : ''));
+    if (c === '⌫') return key('⌫', 'bs', 'fn');
+    const out = VK.layer === 'abc' && VK.shift ? c.toLocaleUpperCase('pt-BR') : c;
+    return key(out, 'ch:' + out);
+  })));
+  const last = VK.layer === 'abc'
+    ? [key('123', 'layer', 'fn'), ...Object.keys(DEAD).map(d => key(d, 'dead:' + d, 'fn' + (VK.dead === d ? ' on' : ''))), key('espaço', 'ch: ', 'sp'), key(',', 'ch:,'), key('.', 'ch:.'), key('↵', 'enter', 'fn')]
+    : [key('ABC', 'layer', 'fn'), key('=', 'ch:='), key('<', 'ch:<'), key('>', 'ch:>'), key('espaço', 'ch: ', 'sp'), key('\\', 'ch:\\'), key('|', 'ch:|'), key('.', 'ch:.'), key('↵', 'enter', 'fn')];
+  row(last);
+  vkSize();
+}
+function vkSize() { // reserva o espaço do teclado e reencaixa o vídeo
+  if (!VK.open) { app.classList.remove('vk'); layout(); return; }
+  app.classList.add('vk'); app.style.setProperty('--vkh', $('vkb').offsetHeight + 'px'); layout();
+}
+function vkToggle(on = !VK.open) {
+  VK.open = on; $('vkb').hidden = !on; $('bKb').classList.toggle('on', on);
+  if (on) { kb.blur(); VK.dead = ''; vkBuild(); } else vkSize();
+}
+function vkPress(act) {
+  if (act === 'shift') { VK.shift = (VK.shift + 1) % 3; vkBuild(); return; }
+  if (act === 'layer') { VK.layer = VK.layer === 'abc' ? 'sym' : 'abc'; VK.shift = 0; VK.dead = ''; vkBuild(); return; }
+  if (act === 'bs') { pressKey('Backspace'); return; }
+  if (act === 'enter') { pressKey('Enter'); return; }
+  if (act.startsWith('dead:')) { const d = act.slice(5); VK.dead = VK.dead === d ? '' : d; vkBuild(); return; }
+  if (act.startsWith('ch:')) {
+    let c = act.slice(3);
+    if (VK.dead) { // acento + letra: á, ã, ê, ...
+      const comp = (c + DEAD[VK.dead]).normalize('NFC');
+      if ([...comp].length === 1) c = comp;
+      VK.dead = ''; vkBuild();
+    }
+    typeText(c);
+    if (VK.shift === 1) { VK.shift = 0; vkBuild(); }
+  }
+}
+let vkRepeat = 0;
+$('vkb').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  e.preventDefault(); b.classList.add('down'); vkPress(b.dataset.k);
+  if (b.dataset.k === 'bs') { clearTimeout(vkRepeat); vkRepeat = setTimeout(function rep() { pressKey('Backspace'); vkRepeat = setTimeout(rep, 60); }, 420); }
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('vkb').addEventListener(ev, e => {
+  clearTimeout(vkRepeat); const b = e.target.closest && e.target.closest('button'); if (b) b.classList.remove('down');
+}));
+// girado: teclado próprio; vertical: teclado do sistema
+btn('bKb', () => {
+  if (rot !== 0) { vkToggle(); return; }
+  vkToggle(false); document.activeElement === kb ? kb.blur() : kb.focus();
+});
 function showMode() { $('bMode').textContent = mode === 'touchpad' ? 'Touchpad' : 'Toque direto'; cursorEl.style.display = mode === 'touchpad' ? 'block' : 'none'; }
 btn('bMode', () => { mode = mode === 'touchpad' ? 'direct' : 'touchpad'; localStorage.setItem('mode', mode); showMode(); });
 btn('bEsc', () => pressKey('Escape'));
