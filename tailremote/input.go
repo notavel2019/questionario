@@ -1,9 +1,9 @@
 package main
 
 // Injector envia mouse e teclado para o sistema local.
-// Coordenadas de Move são normalizadas (0..1) em relação à tela inteira.
+// Move recebe coordenadas absolutas em pixels do desktop virtual (o servidor converte a partir do monitor escolhido).
 type Injector interface {
-	Move(x, y float64)
+	Move(x, y int)
 	Button(b int, down bool) // 0 esquerdo, 1 meio, 2 direito
 	Wheel(dx, dy int)        // em "cliques"; dy>0 rola o conteúdo para baixo
 	Key(name string, down bool)

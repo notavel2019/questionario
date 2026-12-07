@@ -10,11 +10,10 @@ import (
 )
 
 var (
-	user32           = syscall.NewLazyDLL("user32.dll")
-	pSendInput       = user32.NewProc("SendInput")
-	pSetCursorPos    = user32.NewProc("SetCursorPos")
-	pGetSystemMetric = user32.NewProc("GetSystemMetrics")
-	pSetDPIAware     = user32.NewProc("SetProcessDPIAware")
+	user32        = syscall.NewLazyDLL("user32.dll")
+	pSendInput    = user32.NewProc("SendInput")
+	pSetCursorPos = user32.NewProc("SetCursorPos")
+	pSetDPIAware  = user32.NewProc("SetProcessDPIAware")
 )
 
 const (
@@ -66,15 +65,23 @@ type keyInput struct {
 }
 
 type winInjector struct {
-	mu   sync.Mutex
-	w, h int
+	mu sync.Mutex
+}
+
+// setDPIAware faz o processo enxergar pixels reais em todos os monitores (per-monitor v2 quando disponível),
+// para que as coordenadas batam com a captura mesmo com escala de 125%/150%.
+func setDPIAware() {
+	if p := user32.NewProc("SetProcessDpiAwarenessContext"); p.Find() == nil {
+		if r, _, _ := p.Call(^uintptr(3)); r != 0 { // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4)
+			return
+		}
+	}
+	pSetDPIAware.Call()
 }
 
 func NewInjector(display string) (Injector, error) {
-	pSetDPIAware.Call() // coordenadas em pixels reais, iguais à captura
-	w, _, _ := pGetSystemMetric.Call(0)
-	h, _, _ := pGetSystemMetric.Call(1)
-	return &winInjector{w: int(w), h: int(h)}, nil
+	setDPIAware()
+	return &winInjector{}, nil
 }
 
 func (in *winInjector) send(ptr unsafe.Pointer, size uintptr) {
@@ -86,10 +93,11 @@ func (in *winInjector) mouse(flags uint32, data int32) {
 	in.send(unsafe.Pointer(&m), unsafe.Sizeof(m))
 }
 
-func (in *winInjector) Move(x, y float64) {
+func (in *winInjector) Move(x, y int) {
 	in.mu.Lock()
 	defer in.mu.Unlock()
-	pSetCursorPos.Call(uintptr(clamp01(x)*float64(in.w-1)), uintptr(clamp01(y)*float64(in.h-1)))
+	// SetCursorPos aceita coordenadas negativas (monitores à esquerda/acima do principal)
+	pSetCursorPos.Call(uintptr(int32(x)), uintptr(int32(y)))
 }
 
 func (in *winInjector) Button(b int, down bool) {

@@ -122,8 +122,8 @@
       <div class="card"><div class="ic">⚡</div><h3>Fluido no celular</h3><p>Vídeo H.264 decodificado pelo hardware do aparelho. Se a rede oscila, ele descarta quadros em vez de atrasar a imagem.</p></div>
       <div class="card"><div class="ic">🌐</div><h3>Só o navegador</h3><p>Abra um endereço no Chrome ou Safari e pronto. Nada para instalar no celular, funciona em Android e iPhone.</p></div>
       <div class="card"><div class="ic">👆</div><h3>Pensado para toque</h3><p>Modo touchpad com aceleração, toque direto, rolagem com dois dedos, zoom por pinça e teclado do celular.</p></div>
-      <div class="card"><div class="ic">📶</div><h3>Qualidade sob medida</h3><p>Troque entre baixa, média e alta com um toque. Use baixa no 4G e alta no Wi-Fi.</p></div>
-      <div class="card"><div class="ic">💸</div><h3>Sem mensalidade</h3><p>Um programa pequeno no seu PC. O Tailscale tem plano gratuito para uso pessoal.</p></div>
+      <div class="card"><div class="ic">🔎</div><h3>Texto legível, zoom nítido</h3><p>Ao dar zoom, o PC envia o trecho em resolução original, sem esticar a imagem. Quatro níveis de qualidade: use baixa no 4G e nítida no Wi-Fi.</p></div>
+      <div class="card"><div class="ic">🖥️</div><h3>Vários monitores, um de cada vez</h3><p>Cada tela aparece com número, tamanho, posição e miniatura ao vivo. Você escolhe uma, e só ela é transmitida e controlada.</p></div>
     </div>
   </div>
 </section>
@@ -136,7 +136,7 @@
       <div class="step"><div><h3>Instale o Tailscale no PC e no celular</h3><p>Entre com a mesma conta nos dois. Isso cria a rede privada entre eles. Se o celular estiver na mesma rede Wi-Fi do PC, dá para usar sem Tailscale.</p></div></div>
       <div class="step"><div><h3>Instale o ffmpeg no Windows</h3><p>Ele faz a captura e a compressão da tela. No terminal (depois, feche e abra o terminal de novo):</p><pre>winget install Gyan.FFmpeg</pre></div></div>
       <div class="step"><div><h3>Baixe e abra o programa no PC</h3><p>Dê dois cliques no <code>tailremote.exe</code> (ou rode pelo terminal). Ele abre uma página no navegador do PC com o <b>QR Code</b> de acesso e também mostra o QR e os endereços no terminal.</p></div></div>
-      <div class="step"><div><h3>Escaneie o QR Code com o celular</h3><p>Aponte a câmera para o QR da tela do PC e abra o link (o do <code>Tailscale</code> funciona de qualquer lugar, o da <code>LAN</code> só no mesmo Wi-Fi). Se preferir, digite o endereço <code>https://100.x.x.x:8443/?t=…</code>. Na primeira vez o navegador avisa sobre o certificado: aceite e continue. O tráfego já é cifrado pelo Tailscale.</p></div></div>
+      <div class="step"><div><h3>Escaneie o QR Code com o celular</h3><p>Aponte a câmera para o QR da tela do PC e abra o link (o do <code>Tailscale</code> funciona de qualquer lugar, o da <code>LAN</code> só no mesmo Wi-Fi). Com mais de um monitor, toque em <b>Tela</b> na barra e escolha pela miniatura. Se preferir, digite o endereço <code>https://100.x.x.x:8443/?t=…</code>. Na primeira vez o navegador avisa sobre o certificado: aceite e continue. O tráfego já é cifrado pelo Tailscale.</p></div></div>
       <div class="step"><div><h3>Controle o PC</h3><p>Use o dedo como touchpad. Toque no ícone do teclado para digitar. Dica: “Adicionar à tela inicial” abre em tela cheia.</p></div></div>
     </div>
   </div>
@@ -177,11 +177,14 @@
     <h2>Dúvidas frequentes</h2>
     <p class="sub">Respostas rápidas antes de começar.</p>
     <details><summary>O Windows ou o navegador bloqueou o download. E agora?</summary><p>Isso é esperado: o programa é novo e ainda não tem assinatura digital paga, então o Windows desconfia de qualquer arquivo assim. No Chrome/Edge, abra a lista de downloads, clique nos três pontinhos do arquivo e escolha <b>Manter</b>. Ao abrir, se aparecer “O Windows protegeu seu computador”, clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>. Se o antivírus bloquear, adicione a pasta do programa às exceções.</p></details>
+    <details><summary>O Windows pediu permissão de rede (Firewall). Preciso permitir?</summary><p>Sim, na primeira vez. Marque <b>Redes privadas</b> e permita. Sem isso, o celular não consegue chegar ao programa. O Tailscale já cria uma rede privada, então normalmente isso basta.</p></details>
+    <details><summary>Como sei que o arquivo é o original?</summary><p>O programa ainda não tem assinatura digital paga, por isso o Windows mostra o aviso de “editor desconhecido”. Para conferir que o arquivo não foi alterado, compare o hash: no Prompt de Comando, rode <code>certutil -hashfile AcessoRemoto-Windows.zip SHA256</code> e confira com o número publicado em <a href="downloads/SHA256.txt">SHA256.txt</a>. O programa não envia seus dados para nenhum servidor: ele só recebe conexões da sua rede.</p></details>
     <details><summary>É seguro?</summary><p>O programa só aceita conexões da sua rede local, do Tailscale e do próprio PC, e exige um token no endereço. O tráfego passa pela conexão privada do Tailscale e por HTTPS. Não compartilhe o link com o token.</p></details>
     <details><summary>Precisa de internet no PC?</summary><p>Para acessar de fora de casa, sim, o PC precisa estar ligado e conectado, com o Tailscale ativo. Na mesma rede Wi-Fi, funciona só pela rede local.</p></details>
     <details><summary>Por que aparece um aviso de certificado?</summary><p>O programa cria um certificado próprio no seu PC, e é por isso que o navegador avisa na primeira vez. Ele é necessário para liberar o decodificador de vídeo do navegador. Se preferir, use um certificado válido gerado pelo comando <code>tailscale cert</code>.</p></details>
     <details><summary>Funciona em iPhone e Android?</summary><p>Sim, em navegadores atuais (Chrome no Android, Safari 16.4 ou mais novo no iPhone).</p></details>
     <details><summary>Dá para usar a placa de vídeo para ficar mais leve?</summary><p>Sim. Com a opção <code>-enc nvenc</code> (NVIDIA), <code>qsv</code> (Intel) ou <code>amf</code> (AMD), a compressão sai da CPU e vai para a GPU.</p></details>
+    <details><summary>Tenho dois monitores. Os dois abrem juntos?</summary><p>Não. Você escolhe uma tela de cada vez no botão <b>Tela</b> da barra, vendo uma miniatura de cada monitor, e troca quando quiser. O mouse e o teclado controlam só a tela escolhida.</p></details>
     <details><summary>Tem áudio?</summary><p>Ainda não. Por enquanto a ferramenta transmite imagem e controla mouse e teclado.</p></details>
   </div>
 </section>

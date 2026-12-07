@@ -45,3 +45,4 @@ firebase-debug.log
 firestore-debug.log
 tailremote/dist/
 tailremote/_out/
+tailremote/site/downloads/

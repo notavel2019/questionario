@@ -74,12 +74,22 @@ func (in *x11Injector) fake(typ byte, detail byte, x, y int16) {
 	_ = xtest.FakeInputChecked(in.c, typ, detail, 0, in.root, x, y, 0)
 }
 
-func (in *x11Injector) Move(x, y float64) {
+func (in *x11Injector) Move(x, y int) {
 	in.mu.Lock()
 	defer in.mu.Unlock()
-	px := int16(clamp01(x) * float64(in.w-1))
-	py := int16(clamp01(y) * float64(in.h-1))
-	in.fake(xproto.MotionNotify, 0, px, py)
+	if x < 0 {
+		x = 0
+	}
+	if y < 0 {
+		y = 0
+	}
+	if x >= in.w {
+		x = in.w - 1
+	}
+	if y >= in.h {
+		y = in.h - 1
+	}
+	in.fake(xproto.MotionNotify, 0, int16(x), int16(y))
 }
 
 func (in *x11Injector) Button(b int, down bool) {

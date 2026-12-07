@@ -26,7 +26,9 @@ Abra a do Tailscale no celular. O certificado é autoassinado: aceite o aviso um
 ### Opções úteis
 | Flag | Efeito |
 |---|---|
-| `-quality low\|med\|high` | perfil inicial (854px/24fps, 1280px/30fps, 1920px/60fps). Também trocável pelo botão na barra |
+| `-quality low\|med\|high\|ultra` | perfil inicial (854px, 1280px, 1920px, 2560px, todos a 24–30fps). Padrão: `high`. Também trocável pelo botão na barra (Baixa/Média/Alta/Nítida) |
+| `-monitor N` | monitor inicial (1, 2, ...); padrão: o principal. No celular: botão **Tela** |
+| `-x264-preset superfast` | `ultrafast` usa menos CPU; `superfast`/`veryfast` deixam o texto mais nítido |
 | `-enc nvenc\|qsv\|amf\|videotoolbox` | encoder por GPU (menos CPU e latência). Padrão: `x264` |
 | `-cursor` | desenha o cursor real do PC no vídeo |
 | `-view-only` | só assistir |
@@ -63,3 +65,16 @@ firebase deploy --only hosting --project SEU_PROJETO
 Depois, no Console do Firebase → Hosting → site `remoto-notavel` → **Adicionar domínio personalizado** →
 `remoto.notavel.com.br`, e crie no DNS os registros que ele mostrar (TXT de verificação + A/CNAME). O SSL é automático.
 O `.exe` vai em `site/downloads/tailremote-windows-amd64.exe` (gere com `./build.sh`).
+
+## Vários monitores
+O agente lista os monitores (número, tamanho, posição, "Principal") e o celular mostra uma miniatura ao vivo de cada um
+(botão **Tela**). Só o monitor escolhido é capturado e controlado; o mouse é mapeado para as coordenadas dele.
+
+## Zoom nítido
+Ao dar zoom, o celular pede o recorte visível e o servidor captura esse trecho em resolução nativa
+(em vez de esticar a imagem reduzida). A troca leva ~0,5 s; enquanto isso a imagem antiga continua na tela.
+
+## Windows: DPI e confiança
+- O ffmpeg roda com `__COMPAT_LAYER=HIGHDPIAWARE` para capturar pixels reais em telas com escala 125%/150%.
+- Sem `-s -w` no build do Windows (menos falso positivo de antivírus). `build.sh` gera `SHA256.txt` para o site.
+- O programa **não é assinado**. Só um certificado de assinatura de código remove o aviso do SmartScreen.

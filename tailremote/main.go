@@ -20,6 +20,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -29,32 +30,37 @@ import (
 var indexHTML []byte
 
 type Config struct {
-	Addr     string
-	Preset   string
-	Encoder  string
-	FFmpeg   string
-	Display  string
-	MacInput string
-	Cursor   bool
-	NoOpen   bool
-	QRPort   string
-	Test     bool
-	ViewOnly bool
-	AllowAny bool
-	PlainTCP bool
-	Cert     string
-	Key      string
-	Token    string
+	Addr       string
+	Preset     string
+	Encoder    string
+	FFmpeg     string
+	Display    string
+	MacInput   string
+	Cursor     bool
+	Monitor    int
+	X264Preset string
+	NoOpen     bool
+	QRPort     string
+	Test       bool
+	ViewOnly   bool
+	AllowAny   bool
+	PlainTCP   bool
+	Cert       string
+	Key        string
+	Token      string
 }
 
 func main() {
 	cfg := &Config{}
 	flag.StringVar(&cfg.Addr, "addr", ":8443", "endereço de escuta")
-	flag.StringVar(&cfg.Preset, "quality", "med", "qualidade inicial: low | med | high")
+	flag.StringVar(&cfg.Preset, "quality", "high", "qualidade inicial: low | med | high | ultra")
 	flag.StringVar(&cfg.Encoder, "enc", "x264", "encoder: x264 | nvenc | qsv | amf | videotoolbox")
 	flag.StringVar(&cfg.FFmpeg, "ffmpeg", "ffmpeg", "caminho do ffmpeg")
 	flag.StringVar(&cfg.Display, "display", os.Getenv("DISPLAY"), "display X11 (Linux)")
 	flag.StringVar(&cfg.MacInput, "mac-input", "1:none", "dispositivo avfoundation (macOS)")
+	flag.IntVar(&cfg.Monitor, "monitor", 0, "monitor inicial (1, 2, ...); padrão: o principal")
+	flag.StringVar(&cfg.X264Preset, "x264-preset", "superfast", "velocidade do x264 (ultrafast = menos CPU, superfast = texto mais nítido)")
+	version := flag.Bool("version", false, "mostra a versão e sai")
 	flag.BoolVar(&cfg.Cursor, "cursor", false, "desenhar o cursor real do PC no vídeo")
 	flag.BoolVar(&cfg.NoOpen, "no-open", false, "não abrir a página do QR Code no navegador")
 	flag.StringVar(&cfg.QRPort, "qr-port", "8480", "porta da página do QR Code (somente localhost)")
@@ -66,10 +72,15 @@ func main() {
 	flag.StringVar(&cfg.Key, "key", "", "chave TLS")
 	flag.StringVar(&cfg.Token, "token", "", "token de acesso (padrão: gerado e guardado em disco)")
 	flag.Parse()
+	if *version {
+		fmt.Println("Acesso Remoto", appVersion)
+		return
+	}
 
 	if _, ok := presets[cfg.Preset]; !ok {
-		log.Fatalf("qualidade inválida: %s", cfg.Preset)
+		fatalf("qualidade inválida: %s (use low, med, high ou ultra)", cfg.Preset)
 	}
+	cfg.FFmpeg = resolveFFmpeg(cfg)
 	dir := configDir()
 	if cfg.Token == "" {
 		cfg.Token = loadOrCreateToken(dir)
@@ -88,6 +99,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", srv.handleIndex)
 	mux.HandleFunc("/ws", srv.handleWS)
+	mux.HandleFunc("/thumb", srv.handleThumb)
 
 	httpSrv := &http.Server{Addr: cfg.Addr, Handler: srv.guard(mux), ReadHeaderTimeout: 10 * time.Second}
 
@@ -101,7 +113,7 @@ func main() {
 		}
 		cert, err := tls.LoadX509KeyPair(certFile, keyFile)
 		if err != nil {
-			log.Fatalf("certificado: %v", err)
+			fatalf("não consegui carregar o certificado: %v", err)
 		}
 		httpSrv.TLSConfig = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}
 	}
@@ -135,7 +147,7 @@ func main() {
 	} else {
 		err = httpSrv.ListenAndServeTLS("", "")
 	}
-	log.Fatal(err)
+	fatalf("o servidor parou: %v\n(a porta %s já está em uso? feche outra cópia do programa ou use -addr :8444)", err, cfg.Addr)
 }
 
 type Server struct {
@@ -204,6 +216,9 @@ type inMsg struct {
 	S  string  `json:"s"`
 	P  string  `json:"p"`
 	N  float64 `json:"n"`
+	I  int     `json:"i"`
+	W  float64 `json:"w"`
+	H  float64 `json:"h"`
 }
 
 func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
@@ -218,7 +233,9 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	defer conn.Close()
 
 	cl := newClient()
-	hello, _ := json.Marshal(map[string]any{"t": "hello", "control": s.inj != nil, "quality": s.cap.Preset()})
+	mi, _ := s.cap.Current()
+	hello, _ := json.Marshal(map[string]any{"t": "hello", "control": s.inj != nil, "quality": s.cap.Preset(),
+		"monitors": s.cap.Monitors(), "monitor": mi})
 	_ = conn.WriteMessage(websocket.TextMessage, hello)
 
 	var wmu = make(chan struct{}, 1) // serializa escritas (vídeo + respostas de ping)
@@ -266,13 +283,22 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 			_ = write(websocket.TextMessage, b)
 		case "q":
 			s.cap.SetPreset(m.P)
+		case "mon": // escolhe qual monitor transmitir (um por vez)
+			if s.cap.SetMonitor(m.I) {
+				b, _ := json.Marshal(map[string]any{"t": "monitor", "monitor": m.I})
+				_ = write(websocket.TextMessage, b)
+			}
+		case "v": // recorte para zoom nítido (coordenadas normalizadas do monitor)
+			s.cap.SetRegion(Region{m.X, m.Y, m.W, m.H})
 		}
 		if s.inj == nil {
 			continue
 		}
 		switch m.T {
 		case "m":
-			s.inj.Move(m.X, m.Y)
+			if _, mon := s.cap.Current(); mon != nil {
+				s.inj.Move(mon.X+int(clamp01(m.X)*float64(mon.W-1)), mon.Y+int(clamp01(m.Y)*float64(mon.H-1)))
+			}
 		case "b":
 			s.inj.Button(m.B, m.D)
 		case "w":
@@ -344,4 +370,24 @@ func ensureSelfSigned(dir string) (string, string) {
 	_ = os.WriteFile(certP, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), 0o600)
 	_ = os.WriteFile(keyP, pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: kb}), 0o600)
 	return certP, keyP
+}
+
+func (s *Server) handleThumb(w http.ResponseWriter, r *http.Request) {
+	if !s.authed(r) {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	i, err := strconv.Atoi(r.URL.Query().Get("i"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	b, err := s.cap.Thumb(i)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Write(b)
 }

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#000000">
 <title>TailRemote</title>
 <style>
-  :root { --bar: 52px; }
+  :root { --bar: 60px; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none;
     font: 14px system-ui, -apple-system, sans-serif; color: #eee; }
@@ -19,8 +19,8 @@
   #cursor { position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
     background: rgba(255,255,255,.85); border: 2px solid #2b7fff; pointer-events: none; display: none;
     box-shadow: 0 0 6px rgba(0,0,0,.6); will-change: transform; }
-  #hud { position: fixed; top: calc(6px + env(safe-area-inset-top)); right: 8px; padding: 2px 8px; border-radius: 10px;
-    background: rgba(0,0,0,.55); font-size: 11px; pointer-events: none; font-variant-numeric: tabular-nums; }
+  #hud { position: fixed; top: calc(6px + env(safe-area-inset-top)); right: 8px; padding: 3px 10px; border-radius: 10px;
+    background: rgba(0,0,0,.6); font-size: 12px; pointer-events: none; font-variant-numeric: tabular-nums; }
   #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
     padding: 24px; background: rgba(0,0,0,.8); font-size: 16px; line-height: 1.5; z-index: 5; }
   #msg[hidden] { display: none; }
@@ -29,11 +29,20 @@
     display: flex; gap: 6px; padding-left: 6px; padding-right: 6px; align-items: center; overflow-x: auto;
     scrollbar-width: none; z-index: 4; }
   #bar::-webkit-scrollbar { display: none; }
-  #bar button { flex: 0 0 auto; min-width: 44px; height: 38px; padding: 0 12px; border: 0; border-radius: 9px;
-    background: #272a33; color: #eee; font: inherit; }
+  #bar button { flex: 0 0 auto; min-width: 48px; height: 44px; padding: 0 14px; border: 0; border-radius: 10px;
+    background: #272a33; color: #f2f4f8; font: 600 15px system-ui, sans-serif; }
   #bar button:active { background: #3a3f4c; }
   #bar button.on { background: #2b7fff; color: #fff; }
   #bar .sep { flex: 0 0 1px; height: 24px; background: #2f333c; }
+  #mon { position: fixed; inset: 0; z-index: 8; background: rgba(8,10,14,.96); overflow: auto; padding: 18px 16px 90px; }
+  #mon[hidden] { display: none; }
+  #mon h2 { margin: 4px 0 4px; font-size: 20px; } #mon p { margin: 0 0 16px; color: #aab1bf; font-size: 14px; }
+  .mcards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .mcard { border: 2px solid #2a2d35; border-radius: 14px; background: #15171c; overflow: hidden; padding: 0; text-align: left; color: #eee; font: inherit; }
+  .mcard.cur { border-color: #2b7fff; }
+  .mcard img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #000; }
+  .mcard div { padding: 10px 12px; font-size: 15px; font-weight: 600; } .mcard small { display: block; color: #aab1bf; font-weight: 400; margin-top: 2px; }
+  #monClose { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); height: 48px; border: 0; border-radius: 12px; background: #2b7fff; color: #fff; font: 600 16px system-ui; }
   #kb { position: fixed; left: -100px; top: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; }
 </style>
 </head>
@@ -44,6 +53,7 @@
 <div id="bar">
   <button id="bKb">⌨</button>
   <button id="bMode">Touchpad</button>
+  <button id="bMon" hidden>Tela 1</button>
   <span class="sep"></span>
   <button id="bEsc">Esc</button>
   <button id="bTab">Tab</button>
@@ -60,10 +70,11 @@
   <span class="sep"></span>
   <button id="bZoomOut">−</button>
   <button id="bZoomIn">+</button>
-  <button id="bQ">Média</button>
+  <button id="bQ">Alta</button>
   <button id="bFs">Tela cheia</button>
   <button id="bHide">Ocultar</button>
 </div>
+<div id="mon" hidden><h2>Escolha a tela</h2><p>Só a tela escolhida é transmitida e controlada.</p><div class="mcards" id="mcards"></div><button id="monClose">Fechar</button></div>
 <input id="kb" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
 
 <script>
@@ -75,14 +86,18 @@ const token = new URLSearchParams(location.search).get('t') || '';
 
 // ---------------- estado ----------------
 let ws = null, canControl = true;
-let vw = 16, vh = 9;                  // tamanho do vídeo decodificado
-let cx = 0.5, cy = 0.5;               // cursor virtual (0..1)
+let monitors = [], curMon = 0;
+let mw = 16, mh = 9;                  // proporção do monitor (pixels)
+let frameReg = { x: 0, y: 0, w: 1, h: 1 }; // pedaço da tela que o quadro atual mostra
+let sentReg = { x: 0, y: 0, w: 1, h: 1 };  // último recorte pedido ao servidor
+let cx = 0.5, cy = 0.5;               // cursor virtual (0..1 no monitor)
 let zoom = 1, ox = 0, oy = 0;         // visão (zoom/pan) dentro do stage
 let mode = localStorage.getItem('mode') || 'touchpad';
-let quality = 'med';
+let quality = 'high';
 
 // ---------------- decodificação de vídeo ----------------
-let decoder = null, spsKey = '', frameN = 0, gotFrames = 0, pending = null, raf = 0;
+let decoder = null, spsKey = '', frameN = 0, gotFrames = 0, pending = null, pendingReg = null, raf = 0;
+const regionOf = new Map();           // timestamp -> região do quadro
 
 function splitNals(b) {
   const out = [];
@@ -108,15 +123,23 @@ function configure(sps, pps) {
   desc.set(pps, p);
   if (decoder && decoder.state !== 'closed') try { decoder.close(); } catch (e) {}
   decoder = new VideoDecoder({
-    output: f => { if (pending) pending.close(); pending = f; if (!raf) raf = requestAnimationFrame(draw); },
+    output: f => {
+      if (pending) pending.close();
+      pending = f; pendingReg = regionOf.get(f.timestamp) || pendingReg;
+      regionOf.delete(f.timestamp);
+      if (!raf) raf = requestAnimationFrame(draw);
+    },
     error: e => { console.warn('decoder', e); spsKey = ''; }
   });
   decoder.configure({ codec, description: desc, optimizeForLatency: true, hardwareAcceleration: 'no-preference' });
 }
 
+// mensagem: [flags][x y w h: 4×uint16 (fração de 65535)][quadro H.264 Annex B]
 function onVideo(buf) {
-  const key = buf[0] === 1;
-  const nals = splitNals(buf.subarray(1));
+  const key = (buf[0] & 1) === 1;
+  const dv = new DataView(buf.buffer, buf.byteOffset, 9);
+  const reg = { x: dv.getUint16(1) / 65535, y: dv.getUint16(3) / 65535, w: dv.getUint16(5) / 65535, h: dv.getUint16(7) / 65535 };
+  const nals = splitNals(buf.subarray(9));
   if (key) {
     const sps = nals.find(n => (n[0] & 31) === 7), pps = nals.find(n => (n[0] & 31) === 8);
     if (!sps || !pps) return;
@@ -133,7 +156,10 @@ function onVideo(buf) {
     data[p] = n.length >>> 24; data[p + 1] = n.length >>> 16; data[p + 2] = n.length >>> 8; data[p + 3] = n.length; p += 4;
     data.set(n, p); p += n.length;
   }
-  try { decoder.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: frameN++ * 16667, data })); }
+  const ts = frameN++ * 16667;
+  regionOf.set(ts, reg);
+  if (regionOf.size > 200) regionOf.delete(regionOf.keys().next().value);
+  try { decoder.decode(new EncodedVideoChunk({ type: key ? 'key' : 'delta', timestamp: ts, data })); }
   catch (e) { spsKey = ''; }
 }
 
@@ -141,20 +167,24 @@ function draw() {
   raf = 0;
   const f = pending; pending = null;
   if (!f) return;
-  if (f.displayWidth !== vw || f.displayHeight !== vh) {
-    vw = cv.width = f.displayWidth; vh = cv.height = f.displayHeight; layout();
-  }
+  if (f.displayWidth !== cv.width || f.displayHeight !== cv.height) { cv.width = f.displayWidth; cv.height = f.displayHeight; }
+  const reg = pendingReg || frameReg;
+  if (!monitors.length && reg.w > 0.99) { mw = f.displayWidth; mh = f.displayHeight; }
+  const changed = reg.x !== frameReg.x || reg.y !== frameReg.y || reg.w !== frameReg.w || reg.h !== frameReg.h;
+  frameReg = reg;
   ctx.drawImage(f, 0, 0);
   f.close();
+  if (changed) applyView();
   gotFrames++;
   if (!msg.hidden) msg.hidden = true;
 }
 
 // ---------------- layout, zoom e pan ----------------
+// Coordenadas "da tela": 0..1 no monitor inteiro. O quadro mostra só o recorte frameReg.
 function stageSize() { return [stage.clientWidth, stage.clientHeight]; }
 function baseSize() {
-  const [sw, sh] = stageSize(); const s = Math.min(sw / vw, sh / vh);
-  return [vw * s, vh * s];
+  const [sw, sh] = stageSize(); const s = Math.min(sw / mw, sh / mh);
+  return [mw * s, mh * s];
 }
 function clampView() {
   const [sw, sh] = stageSize(), [bw, bh] = baseSize();
@@ -164,11 +194,11 @@ function clampView() {
 }
 function applyView() {
   clampView();
-  const [bw, bh] = baseSize();
-  cv.style.width = bw + 'px'; cv.style.height = bh + 'px';
-  cv.style.transform = `translate(${ox}px,${oy}px) scale(${zoom})`;
-  const x = ox + cx * bw * zoom, y = oy + cy * bh * zoom;
-  cursorEl.style.transform = `translate(${x}px,${y}px)`;
+  const [bw, bh] = baseSize(), fw = bw * zoom, fh = bh * zoom;
+  cv.style.width = frameReg.w * fw + 'px'; cv.style.height = frameReg.h * fh + 'px';
+  cv.style.transform = `translate(${ox + frameReg.x * fw}px,${oy + frameReg.y * fh}px)`;
+  cursorEl.style.transform = `translate(${ox + cx * fw}px,${oy + cy * fh}px)`;
+  scheduleRegion();
 }
 function layout() { applyView(); }
 function zoomAt(px, py, nz) {
@@ -184,8 +214,31 @@ function followCursor() {
 }
 addEventListener('resize', layout);
 function toNorm(clientX, clientY) {
-  const r = cv.getBoundingClientRect();
-  return [Math.min(1, Math.max(0, (clientX - r.left) / r.width)), Math.min(1, Math.max(0, (clientY - r.top) / r.height))];
+  const sr = stage.getBoundingClientRect(), [bw, bh] = baseSize();
+  return [Math.min(1, Math.max(0, (clientX - sr.left - ox) / (bw * zoom))), Math.min(1, Math.max(0, (clientY - sr.top - oy) / (bh * zoom)))];
+}
+
+// ---- zoom nítido: pede ao servidor o recorte visível em resolução nativa ----
+let regTimer = 0;
+function scheduleRegion() { clearTimeout(regTimer); regTimer = setTimeout(updateRegion, 350); }
+function visibleRect() {
+  const [sw, sh] = stageSize(), [bw, bh] = baseSize(), fw = bw * zoom, fh = bh * zoom;
+  return { x0: Math.max(0, -ox / fw), y0: Math.max(0, -oy / fh), x1: Math.min(1, (sw - ox) / fw), y1: Math.min(1, (sh - oy) / fh) };
+}
+function updateRegion() {
+  let want;
+  if (zoom <= 1.08) want = { x: 0, y: 0, w: 1, h: 1 };
+  else {
+    const v = visibleRect(), vw = v.x1 - v.x0, vh = v.y1 - v.y0, c = sentReg, e = 0.002;
+    const covered = v.x0 >= c.x - e && v.y0 >= c.y - e && v.x1 <= c.x + c.w + e && v.y1 <= c.y + c.h + e;
+    if (covered && c.w * c.h <= vw * vh * 2.6) return;       // recorte atual ainda serve
+    const mx = vw * 0.25, my = vh * 0.25;                    // margem para poder mover a tela sem reiniciar
+    const x = Math.max(0, v.x0 - mx), y = Math.max(0, v.y0 - my);
+    want = { x, y, w: Math.min(1, v.x1 + mx) - x, h: Math.min(1, v.y1 + my) - y };
+  }
+  if (want.x === sentReg.x && want.y === sentReg.y && want.w === sentReg.w && want.h === sentReg.h) return;
+  sentReg = want;
+  send({ t: 'v', x: want.x, y: want.y, w: want.w, h: want.h });
 }
 
 // ---------------- envio ----------------
@@ -242,8 +295,8 @@ stage.addEventListener('touchmove', e => {
       const dx = t.clientX - T.lx, dy = t.clientY - T.ly, dt = Math.max(1, now - T.lt);
       const speed = Math.hypot(dx, dy) / dt;                      // px/ms
       const gain = 1.1 + Math.min(2.6, speed * 1.1);              // aceleração
-      const r = cv.getBoundingClientRect();
-      setCursor(cx + dx / r.width * gain, cy + dy / r.height * gain, true);
+      const [bw, bh] = baseSize();
+      setCursor(cx + dx / (bw * zoom) * gain, cy + dy / (bh * zoom) * gain, true);
     } else {
       if (!T.moved) { const [x0, y0] = toNorm(T.sx, T.sy); setCursor(x0, y0); send({ t: 'b', b: 0, d: true }); T.drag = true; }
       const [x, y] = toNorm(t.clientX, t.clientY); setCursor(x, y);
@@ -355,8 +408,33 @@ document.querySelectorAll('[data-key]').forEach(b => b.addEventListener('click',
 const sc = () => { const r = stage.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
 btn('bZoomIn', () => zoomAt(...sc(), zoom * 1.4));
 btn('bZoomOut', () => zoomAt(...sc(), zoom / 1.4));
-const qs = ['low', 'med', 'high'], qn = { low: 'Baixa', med: 'Média', high: 'Alta' };
-btn('bQ', () => { quality = qs[(qs.indexOf(quality) + 1) % 3]; $('bQ').textContent = qn[quality]; send({ t: 'q', p: quality }); });
+const qs = ['low', 'med', 'high', 'ultra'], qn = { low: 'Baixa', med: 'Média', high: 'Alta', ultra: 'Nítida' };
+function setMonitor(i) {
+  curMon = i; const m = monitors[i];
+  if (m) { mw = m.w; mh = m.h; }
+  zoom = 1; ox = oy = 0; frameReg = { x: 0, y: 0, w: 1, h: 1 }; sentReg = { ...frameReg }; cx = cy = 0.5;
+  $('bMon').textContent = 'Tela ' + (i + 1);
+  applyView();
+}
+function openMonitors() {
+  const box = $('mcards'); box.innerHTML = '';
+  monitors.forEach((m, i) => {
+    const b = document.createElement('button');
+    b.className = 'mcard' + (i === curMon ? ' cur' : '');
+    const img = document.createElement('img');
+    img.src = `/thumb?i=${i}&t=${encodeURIComponent(token)}&_=${Date.now()}`; img.alt = '';
+    const d = document.createElement('div');
+    d.textContent = m.label; const sm = document.createElement('small');
+    sm.textContent = i === curMon ? 'Em uso agora' : 'Toque para usar esta tela';
+    d.appendChild(sm); b.append(img, d);
+    b.onclick = () => { if (i !== curMon) { send({ t: 'mon', i }); setMonitor(i); } $('mon').hidden = true; };
+    box.appendChild(b);
+  });
+  $('mon').hidden = false;
+}
+btn('bMon', openMonitors);
+btn('monClose', () => { $('mon').hidden = true; });
+btn('bQ', () => { quality = qs[(qs.indexOf(quality) + 1) % 4]; $('bQ').textContent = qn[quality]; send({ t: 'q', p: quality }); });
 btn('bFs', () => { const d = document; d.fullscreenElement ? d.exitFullscreen() : (d.documentElement.requestFullscreen || (() => {})).call(d.documentElement); });
 btn('bHide', () => { document.body.classList.add('nobar'); layout(); showRestore(); });
 function showRestore() {
@@ -384,6 +462,10 @@ function connect() {
       const m = JSON.parse(ev.data);
       if (m.t === 'hello') {
         canControl = m.control; quality = m.quality; $('bQ').textContent = qn[quality];
+        monitors = m.monitors || [];
+        $('bMon').hidden = monitors.length < 2;
+        if (monitors.length) setMonitor(m.monitor || 0);
+        sentReg = { x: 0, y: 0, w: 1, h: 1 };
         if (!canControl) hud.textContent = 'somente visualização';
       } else if (m.t === 'pong') rtt = Math.round(performance.now() - m.n);
       return;
