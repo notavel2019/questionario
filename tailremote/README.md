@@ -16,7 +16,7 @@ PC (agente)                                     Celular (navegador)
 ./tailremote            # ou: go run .
 ```
 
-Ele imprime URLs `https://100.x.x.x:8443/?t=TOKEN` (Tailscale) e `https://192.168.x.x:8443/?t=TOKEN` (LAN).
+Ele mostra um **QR Code** no terminal e abre uma página em `http://127.0.0.1:8480` (só neste PC) com o QR de cada endereço; escaneie com a câmera do celular (`-no-open` desativa a abertura automática). Ele também imprime URLs `https://100.x.x.x:8443/?t=TOKEN` (Tailscale) e `https://192.168.x.x:8443/?t=TOKEN` (LAN).
 Abra a do Tailscale no celular. O certificado é autoassinado: aceite o aviso uma vez
 (o tráfego já viaja cifrado pelo WireGuard do Tailscale). Dica: "Adicionar à tela inicial" para tela cheia.
 

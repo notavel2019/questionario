@@ -36,6 +36,8 @@ type Config struct {
 	Display  string
 	MacInput string
 	Cursor   bool
+	NoOpen   bool
+	QRPort   string
 	Test     bool
 	ViewOnly bool
 	AllowAny bool
@@ -54,6 +56,8 @@ func main() {
 	flag.StringVar(&cfg.Display, "display", os.Getenv("DISPLAY"), "display X11 (Linux)")
 	flag.StringVar(&cfg.MacInput, "mac-input", "1:none", "dispositivo avfoundation (macOS)")
 	flag.BoolVar(&cfg.Cursor, "cursor", false, "desenhar o cursor real do PC no vídeo")
+	flag.BoolVar(&cfg.NoOpen, "no-open", false, "não abrir a página do QR Code no navegador")
+	flag.StringVar(&cfg.QRPort, "qr-port", "8480", "porta da página do QR Code (somente localhost)")
 	flag.BoolVar(&cfg.Test, "test", false, "usa uma imagem de teste em vez da tela")
 	flag.BoolVar(&cfg.ViewOnly, "view-only", false, "só visualizar, sem controlar")
 	flag.BoolVar(&cfg.AllowAny, "allow-any-ip", false, "aceitar conexões de qualquer IP (padrão: só LAN/Tailscale/localhost)")
@@ -103,17 +107,26 @@ func main() {
 	}
 
 	_, port, _ := net.SplitHostPort(cfg.Addr)
-	fmt.Println("\nTailRemote pronto. Abra no celular um destes endereços:")
+	var eps []endpoint
 	for _, ip := range localIPs() {
 		tag := "LAN"
 		if isTailscale(ip) {
 			tag = "Tailscale"
 		}
-		fmt.Printf("  [%s] %s://%s/?t=%s\n", tag, scheme, net.JoinHostPort(ip.String(), port), cfg.Token)
+		eps = append(eps, endpoint{tag, fmt.Sprintf("%s://%s/?t=%s", scheme, net.JoinHostPort(ip.String(), port), cfg.Token)})
+	}
+	sortEndpoints(eps)
+	fmt.Println("\nAcesso Remoto pronto. Escaneie o QR Code com a câmera do celular ou abra o endereço:")
+	for i, e := range eps {
+		fmt.Printf("\n  [%s] %s\n", e.Tag, e.URL)
+		if i == 0 {
+			fmt.Println(qrTerminal(e.URL))
+		}
 	}
 	if scheme == "https" && cfg.Cert == "" {
-		fmt.Println("\n  (certificado autoassinado: aceite o aviso do navegador uma única vez)")
+		fmt.Println("  (certificado autoassinado: aceite o aviso do navegador uma única vez)")
 	}
+	startQRPage(cfg.QRPort, eps, !cfg.NoOpen)
 	fmt.Println()
 
 	var err error

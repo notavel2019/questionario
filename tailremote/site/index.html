@@ -135,8 +135,8 @@
     <div class="steps">
       <div class="step"><div><h3>Instale o Tailscale no PC e no celular</h3><p>Entre com a mesma conta nos dois. Isso cria a rede privada entre eles. Se o celular estiver na mesma rede Wi-Fi do PC, dá para usar sem Tailscale.</p></div></div>
       <div class="step"><div><h3>Instale o ffmpeg no Windows</h3><p>Ele faz a captura e a compressão da tela. No terminal (depois, feche e abra o terminal de novo):</p><pre>winget install Gyan.FFmpeg</pre></div></div>
-      <div class="step"><div><h3>Baixe e abra o programa no PC</h3><p>Dê dois cliques no <code>tailremote.exe</code> (ou rode pelo terminal). Ele mostra os endereços de acesso, com o token já incluído.</p></div></div>
-      <div class="step"><div><h3>Abra o endereço no celular</h3><p>Use o endereço marcado <code>[Tailscale]</code>, no formato <code>https://100.x.x.x:8443/?t=…</code>. Na primeira vez o navegador avisa sobre o certificado: aceite e continue. O tráfego já é cifrado pelo Tailscale.</p></div></div>
+      <div class="step"><div><h3>Baixe e abra o programa no PC</h3><p>Dê dois cliques no <code>tailremote.exe</code> (ou rode pelo terminal). Ele abre uma página no navegador do PC com o <b>QR Code</b> de acesso e também mostra o QR e os endereços no terminal.</p></div></div>
+      <div class="step"><div><h3>Escaneie o QR Code com o celular</h3><p>Aponte a câmera para o QR da tela do PC e abra o link (o do <code>Tailscale</code> funciona de qualquer lugar, o da <code>LAN</code> só no mesmo Wi-Fi). Se preferir, digite o endereço <code>https://100.x.x.x:8443/?t=…</code>. Na primeira vez o navegador avisa sobre o certificado: aceite e continue. O tráfego já é cifrado pelo Tailscale.</p></div></div>
       <div class="step"><div><h3>Controle o PC</h3><p>Use o dedo como touchpad. Toque no ícone do teclado para digitar. Dica: “Adicionar à tela inicial” abre em tela cheia.</p></div></div>
     </div>
   </div>
@@ -176,6 +176,7 @@
   <div class="wrap" style="max-width:760px">
     <h2>Dúvidas frequentes</h2>
     <p class="sub">Respostas rápidas antes de começar.</p>
+    <details><summary>O Windows ou o navegador bloqueou o download. E agora?</summary><p>Isso é esperado: o programa é novo e ainda não tem assinatura digital paga, então o Windows desconfia de qualquer arquivo assim. No Chrome/Edge, abra a lista de downloads, clique nos três pontinhos do arquivo e escolha <b>Manter</b>. Ao abrir, se aparecer “O Windows protegeu seu computador”, clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>. Se o antivírus bloquear, adicione a pasta do programa às exceções.</p></details>
     <details><summary>É seguro?</summary><p>O programa só aceita conexões da sua rede local, do Tailscale e do próprio PC, e exige um token no endereço. O tráfego passa pela conexão privada do Tailscale e por HTTPS. Não compartilhe o link com o token.</p></details>
     <details><summary>Precisa de internet no PC?</summary><p>Para acessar de fora de casa, sim, o PC precisa estar ligado e conectado, com o Tailscale ativo. Na mesma rede Wi-Fi, funciona só pela rede local.</p></details>
     <details><summary>Por que aparece um aviso de certificado?</summary><p>O programa cria um certificado próprio no seu PC, e é por isso que o navegador avisa na primeira vez. Ele é necessário para liberar o decodificador de vídeo do navegador. Se preferir, use um certificado válido gerado pelo comando <code>tailscale cert</code>.</p></details>
