@@ -11,20 +11,23 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none;
     font: 14px system-ui, -apple-system, sans-serif; color: #eee; }
-  #stage { position: fixed; left: 0; top: 0; right: 0; bottom: calc(var(--bar) + env(safe-area-inset-bottom));
+  #app { position: fixed; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; overflow: hidden; }
+  #app.compact { --bar: 48px; }
+  #app.compact #bar button { height: 38px; min-width: 44px; padding: 0 12px; font-size: 14px; }
+  #stage { position: absolute; left: 0; top: 0; right: 0; bottom: calc(var(--bar) + env(safe-area-inset-bottom));
     overflow: hidden; touch-action: none; }
-  body.nobar #stage { bottom: 0; }
-  body.nobar #bar { display: none; }
+  #app.nobar #stage { bottom: 0; }
+  #app.nobar #bar { display: none; }
   canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #111; will-change: transform; }
   #cursor { position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
     background: rgba(255,255,255,.85); border: 2px solid #2b7fff; pointer-events: none; display: none;
     box-shadow: 0 0 6px rgba(0,0,0,.6); will-change: transform; }
-  #hud { position: fixed; top: calc(6px + env(safe-area-inset-top)); right: 8px; padding: 3px 10px; border-radius: 10px;
+  #hud { position: absolute; top: calc(6px + env(safe-area-inset-top)); right: 8px; padding: 3px 10px; border-radius: 10px;
     background: rgba(0,0,0,.6); font-size: 12px; pointer-events: none; font-variant-numeric: tabular-nums; }
-  #msg { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+  #msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
     padding: 24px; background: rgba(0,0,0,.8); font-size: 16px; line-height: 1.5; z-index: 5; }
   #msg[hidden] { display: none; }
-  #bar { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--bar) + env(safe-area-inset-bottom));
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--bar) + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom); background: #15171c; border-top: 1px solid #2a2d35;
     display: flex; gap: 6px; padding-left: 6px; padding-right: 6px; align-items: center; overflow-x: auto;
     scrollbar-width: none; z-index: 4; }
@@ -34,7 +37,7 @@
   #bar button:active { background: #3a3f4c; }
   #bar button.on { background: #2b7fff; color: #fff; }
   #bar .sep { flex: 0 0 1px; height: 24px; background: #2f333c; }
-  #mon { position: fixed; inset: 0; z-index: 8; background: rgba(8,10,14,.96); overflow: auto; padding: 18px 16px 90px; }
+  #mon { position: absolute; inset: 0; z-index: 8; background: rgba(8,10,14,.96); overflow: auto; padding: 18px 16px 90px; }
   #mon[hidden] { display: none; }
   #mon h2 { margin: 4px 0 4px; font-size: 20px; } #mon p { margin: 0 0 16px; color: #aab1bf; font-size: 14px; }
   .mcards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
@@ -42,11 +45,12 @@
   .mcard.cur { border-color: #2b7fff; }
   .mcard img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #000; }
   .mcard div { padding: 10px 12px; font-size: 15px; font-weight: 600; } .mcard small { display: block; color: #aab1bf; font-weight: 400; margin-top: 2px; }
-  #monClose { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); height: 48px; border: 0; border-radius: 12px; background: #2b7fff; color: #fff; font: 600 16px system-ui; }
+  #monClose { position: absolute; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); height: 48px; border: 0; border-radius: 12px; background: #2b7fff; color: #fff; font: 600 16px system-ui; }
   #kb { position: fixed; left: -100px; top: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; }
 </style>
 </head>
 <body>
+<div id="app">
 <div id="stage"><canvas id="cv" width="16" height="9"></canvas><div id="cursor"></div></div>
 <div id="hud">…</div>
 <div id="msg">Conectando…</div>
@@ -71,15 +75,18 @@
   <button id="bZoomOut">−</button>
   <button id="bZoomIn">+</button>
   <button id="bQ">Alta</button>
+  <button id="bRot">↻ Girar</button>
   <button id="bFs">Tela cheia</button>
   <button id="bHide">Ocultar</button>
 </div>
 <div id="mon" hidden><h2>Escolha a tela</h2><p>Só a tela escolhida é transmitida e controlada.</p><div class="mcards" id="mcards"></div><button id="monClose">Fechar</button></div>
+</div>
 <input id="kb" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
 
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+const app = $('app');
 const cv = $('cv'), ctx = cv.getContext('2d', { alpha: false, desynchronized: true });
 const stage = $('stage'), cursorEl = $('cursor'), msg = $('msg'), hud = $('hud'), kb = $('kb');
 const token = new URLSearchParams(location.search).get('t') || '';
@@ -179,6 +186,27 @@ function draw() {
   if (!msg.hidden) msg.hidden = true;
 }
 
+
+// ---------------- giro da tela (modo paisagem forçado) ----------------
+// 0 = automático (segue a rotação do celular); 90/270 = gira a interface por CSS
+// (útil quando a rotação automática está travada, como costuma ocorrer no iPhone).
+let rot = [0, 90, 270].includes(+localStorage.getItem('rot')) ? +localStorage.getItem('rot') : 0;
+function applyRot() {
+  const W = innerWidth, H = innerHeight;
+  if (rot === 90) { app.style.width = H + 'px'; app.style.height = W + 'px'; app.style.transform = `translate(${W}px,0) rotate(90deg)`; }
+  else if (rot === 270) { app.style.width = H + 'px'; app.style.height = W + 'px'; app.style.transform = `translate(0,${H}px) rotate(-90deg)`; }
+  else { app.style.width = '100%'; app.style.height = '100%'; app.style.transform = 'none'; }
+  app.classList.toggle('compact', (rot ? W : H) < 520);
+  layout();
+}
+// converte coordenadas da tela (toque) para o sistema local do #app (já girado)
+function toLocal(X, Y) {
+  if (rot === 90) return [Y, innerWidth - X];
+  if (rot === 270) return [innerHeight - Y, X];
+  return [X, Y];
+}
+const lp = t => toLocal(t.clientX, t.clientY);
+
 // ---------------- layout, zoom e pan ----------------
 // Coordenadas "da tela": 0..1 no monitor inteiro. O quadro mostra só o recorte frameReg.
 function stageSize() { return [stage.clientWidth, stage.clientHeight]; }
@@ -212,10 +240,11 @@ function followCursor() {
   if (x < m) ox += m - x; else if (x > sw - m) ox -= x - (sw - m);
   if (y < m) oy += m - y; else if (y > sh - m) oy -= y - (sh - m);
 }
-addEventListener('resize', layout);
-function toNorm(clientX, clientY) {
-  const sr = stage.getBoundingClientRect(), [bw, bh] = baseSize();
-  return [Math.min(1, Math.max(0, (clientX - sr.left - ox) / (bw * zoom))), Math.min(1, Math.max(0, (clientY - sr.top - oy) / (bh * zoom)))];
+addEventListener('resize', applyRot);
+addEventListener('orientationchange', () => setTimeout(applyRot, 150));
+function toNorm(lx, ly) { // lx, ly: coordenadas locais do stage (já desfeito o giro)
+  const [bw, bh] = baseSize();
+  return [Math.min(1, Math.max(0, (lx - ox) / (bw * zoom))), Math.min(1, Math.max(0, (ly - oy) / (bh * zoom)))];
 }
 
 // ---- zoom nítido: pede ao servidor o recorte visível em resolução nativa ----
@@ -268,9 +297,9 @@ stage.addEventListener('touchstart', e => {
   clearTimeout(T.hold);
   if (n === 1) {
     const t = ts[0];
-    Object.assign(T, { t0: now, sx: t.clientX, sy: t.clientY, lx: t.clientX, ly: t.clientY, lt: now,
+    Object.assign(T, { t0: now, sx: lp(t)[0], sy: lp(t)[1], lx: lp(t)[0], ly: lp(t)[1], lt: now,
                        moved: false, max: 1, drag: false, held: false, pinching: false });
-    if (mode === 'direct') { const [x, y] = toNorm(t.clientX, t.clientY); setCursor(x, y); }
+    if (mode === 'direct') { const [x, y] = toNorm(lp(t)[0], lp(t)[1]); setCursor(x, y); }
     if (mode === 'touchpad' && now - T.lastTapEnd < 280) { send({ t: 'b', b: 0, d: true }); T.drag = true; }
     T.hold = setTimeout(() => {
       if (!T.moved && T.max === 1 && !T.drag) { T.held = true; click(2); navigator.vibrate && navigator.vibrate(15); }
@@ -279,7 +308,7 @@ stage.addEventListener('touchstart', e => {
     T.max = Math.max(T.max, n);
     if (T.drag) { send({ t: 'b', b: 0, d: false }); T.drag = false; }
     T.d0 = dist(ts[0], ts[1]); T.z0 = zoom; T.pinching = false; T.scroll = 0; T.scrollX = 0;
-    T.lastMid = [(ts[0].clientX + ts[1].clientX) / 2, (ts[0].clientY + ts[1].clientY) / 2];
+    T.lastMid = [(lp(ts[0])[0] + lp(ts[1])[0]) / 2, (lp(ts[0])[1] + lp(ts[1])[1]) / 2];
     T.moved = true;
   }
 }, { passive: false });
@@ -289,23 +318,23 @@ stage.addEventListener('touchmove', e => {
   const ts = e.touches, n = ts.length, now = performance.now();
   if (n === 1 && T.max === 1) {
     const t = ts[0];
-    if (!T.moved && Math.hypot(t.clientX - T.sx, t.clientY - T.sy) < 7) return;
+    if (!T.moved && Math.hypot(lp(t)[0] - T.sx, lp(t)[1] - T.sy) < 7) return;
     clearTimeout(T.hold);
     if (mode === 'touchpad') {
-      const dx = t.clientX - T.lx, dy = t.clientY - T.ly, dt = Math.max(1, now - T.lt);
+      const dx = lp(t)[0] - T.lx, dy = lp(t)[1] - T.ly, dt = Math.max(1, now - T.lt);
       const speed = Math.hypot(dx, dy) / dt;                      // px/ms
       const gain = 1.1 + Math.min(2.6, speed * 1.1);              // aceleração
       const [bw, bh] = baseSize();
       setCursor(cx + dx / (bw * zoom) * gain, cy + dy / (bh * zoom) * gain, true);
     } else {
       if (!T.moved) { const [x0, y0] = toNorm(T.sx, T.sy); setCursor(x0, y0); send({ t: 'b', b: 0, d: true }); T.drag = true; }
-      const [x, y] = toNorm(t.clientX, t.clientY); setCursor(x, y);
+      const [x, y] = toNorm(lp(t)[0], lp(t)[1]); setCursor(x, y);
     }
-    T.moved = true; T.lx = t.clientX; T.ly = t.clientY; T.lt = now;
+    T.moved = true; T.lx = lp(t)[0]; T.ly = lp(t)[1]; T.lt = now;
   } else if (n >= 2) {
     const d = dist(ts[0], ts[1]);
-    const mid = [(ts[0].clientX + ts[1].clientX) / 2, (ts[0].clientY + ts[1].clientY) / 2];
-    const ratio = d / (T.d0 || d), sr = stage.getBoundingClientRect();
+    const mid = [(lp(ts[0])[0] + lp(ts[1])[0]) / 2, (lp(ts[0])[1] + lp(ts[1])[1]) / 2];
+    const ratio = d / (T.d0 || d), sr = { left: 0, top: 0 };
     if (T.pinching || Math.abs(ratio - 1) > 0.12) {
       T.pinching = true;
       zoomAt(mid[0] - sr.left, mid[1] - sr.top, T.z0 * ratio);
@@ -342,9 +371,9 @@ stage.addEventListener('touchcancel', endTouch, { passive: false });
 
 // mouse (desktop de teste / tablet com mouse)
 let mdown = false;
-stage.addEventListener('mousedown', e => { mdown = true; const [x, y] = toNorm(e.clientX, e.clientY); setCursor(x, y); send({ t: 'b', b: e.button === 2 ? 2 : e.button === 1 ? 1 : 0, d: true }); });
+stage.addEventListener('mousedown', e => { mdown = true; const [x, y] = toNorm(lp(e)[0], lp(e)[1]); setCursor(x, y); send({ t: 'b', b: e.button === 2 ? 2 : e.button === 1 ? 1 : 0, d: true }); });
 addEventListener('mouseup', e => { if (mdown) { mdown = false; send({ t: 'b', b: e.button === 2 ? 2 : e.button === 1 ? 1 : 0, d: false }); } });
-stage.addEventListener('mousemove', e => { if (e.pointerType === 'touch') return; const [x, y] = toNorm(e.clientX, e.clientY); setCursor(x, y); });
+stage.addEventListener('mousemove', e => { if (e.pointerType === 'touch') return; const [x, y] = toNorm(lp(e)[0], lp(e)[1]); setCursor(x, y); });
 stage.addEventListener('wheel', e => { e.preventDefault(); send({ t: 'w', dx: Math.sign(e.deltaX), dy: Math.sign(e.deltaY) }); }, { passive: false });
 stage.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -405,7 +434,7 @@ btn('bEsc', () => pressKey('Escape'));
 btn('bTab', () => pressKey('Tab'));
 document.querySelectorAll('[data-mod]').forEach(b => b.addEventListener('click', () => setMod(b.dataset.mod, !mods.has(b.dataset.mod))));
 document.querySelectorAll('[data-key]').forEach(b => b.addEventListener('click', () => pressKey(b.dataset.key)));
-const sc = () => { const r = stage.getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
+const sc = () => { const [w, h] = stageSize(); return [w / 2, h / 2]; };
 btn('bZoomIn', () => zoomAt(...sc(), zoom * 1.4));
 btn('bZoomOut', () => zoomAt(...sc(), zoom / 1.4));
 const qs = ['low', 'med', 'high', 'ultra'], qn = { low: 'Baixa', med: 'Média', high: 'Alta', ultra: 'Nítida' };
@@ -435,15 +464,20 @@ function openMonitors() {
 btn('bMon', openMonitors);
 btn('monClose', () => { $('mon').hidden = true; });
 btn('bQ', () => { quality = qs[(qs.indexOf(quality) + 1) % 4]; $('bQ').textContent = qn[quality]; send({ t: 'q', p: quality }); });
-btn('bFs', () => { const d = document; d.fullscreenElement ? d.exitFullscreen() : (d.documentElement.requestFullscreen || (() => {})).call(d.documentElement); });
-btn('bHide', () => { document.body.classList.add('nobar'); layout(); showRestore(); });
+btn('bFs', async () => {
+  const d = document;
+  if (d.fullscreenElement) { d.exitFullscreen(); try { screen.orientation.unlock(); } catch (e) {} return; }
+  try { await d.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (e) {} // Android: trava em paisagem
+});
+btn('bRot', () => { rot = rot === 0 ? 90 : rot === 90 ? 270 : 0; localStorage.setItem('rot', rot); applyRot(); });
+btn('bHide', () => { app.classList.add('nobar'); layout(); showRestore(); });
 function showRestore() {
   let r = $('restore');
   if (!r) {
     r = document.createElement('button'); r.id = 'restore'; r.textContent = '☰';
-    r.style.cssText = 'position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:40px;height:40px;border-radius:20px;border:0;background:rgba(40,44,54,.8);color:#fff;font-size:18px;z-index:6;opacity:.7';
-    r.onclick = () => { document.body.classList.remove('nobar'); r.remove(); layout(); };
-    document.body.appendChild(r);
+    r.style.cssText = 'position:absolute;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:40px;height:40px;border-radius:20px;border:0;background:rgba(40,44,54,.8);color:#fff;font-size:18px;z-index:6;opacity:.7';
+    r.onclick = () => { app.classList.remove('nobar'); r.remove(); layout(); };
+    app.appendChild(r);
   }
 }
 
@@ -480,7 +514,7 @@ setInterval(() => { const f = gotFrames - lastG; lastG = gotFrames; if (canContr
 
 if (navigator.wakeLock) { const wl = () => navigator.wakeLock.request('screen').catch(() => {}); wl(); document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && wl()); }
 
-showMode(); layout(); connect();
+showMode(); applyRot(); connect();
 </script>
 </body>
 </html>

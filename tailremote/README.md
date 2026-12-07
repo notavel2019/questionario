@@ -66,6 +66,9 @@ Depois, no Console do Firebase → Hosting → site `remoto-notavel` → **Adici
 `remoto.notavel.com.br`, e crie no DNS os registros que ele mostrar (TXT de verificação + A/CNAME). O SSL é automático.
 O `.exe` vai em `site/downloads/tailremote-windows-amd64.exe` (gere com `./build.sh`).
 
+## Girar a tela (paisagem)
+O celular acompanha a rotação automática. Se ela estiver travada (comum no iPhone), toque em **↻ Girar** na barra: a interface gira 90° (toque de novo para girar para o outro lado e de novo para voltar). Em paisagem a barra fica mais compacta, e **Tela cheia** tenta travar em paisagem no Android.
+
 ## Vários monitores
 O agente lista os monitores (número, tamanho, posição, "Principal") e o celular mostra uma miniatura ao vivo de cada um
 (botão **Tela**). Só o monitor escolhido é capturado e controlado; o mouse é mapeado para as coordenadas dele.

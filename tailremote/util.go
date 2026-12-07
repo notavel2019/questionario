@@ -9,7 +9,7 @@ import (
 	"runtime"
 )
 
-const appVersion = "1.1.0"
+const appVersion = "1.1.1"
 
 // fatalf mostra o erro e, no Windows, espera Enter: quem abre o .exe com dois cliques
 // não perde a mensagem quando a janela fecha sozinha.
