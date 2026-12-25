@@ -1,0 +1,97 @@
+<!doctype html><meta charset=utf-8>
+<style>
+@font-face{font-family:M;font-weight:700;src:url(montserrat-latin-700-normal.woff2)}
+@font-face{font-family:M;font-weight:800;src:url(montserrat-latin-800-normal.woff2)}
+@font-face{font-family:M;font-weight:900;src:url(montserrat-latin-900-normal.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;background:#06122e;font-family:M;color:#fff;font-weight:800}
+.a{position:absolute}
+#bg{inset:0;background:radial-gradient(900px 900px at 50% 45%,#17377e,#0a1b47 55%,#040c22)}
+canvas{position:absolute;left:0;top:0}
+.sc{inset:0;display:none}
+.h{left:0;width:1080px;text-align:center;line-height:1.02;font-weight:900;text-transform:uppercase;text-shadow:0 10px 30px #0008}
+.h span{display:inline-block;transform:scaleX(.86);white-space:nowrap}
+.o{color:#ff7a1a}.g{color:#2ee67c}
+.phone{left:230px;top:500px;width:620px;height:900px;border-radius:70px;border:14px solid #1b2440;background:linear-gradient(160deg,#27407f,#101a3c);box-shadow:0 60px 90px #0009,0 0 0 4px #5567a0;overflow:hidden}
+.live{left:30px;top:30px;background:#ff2d55;border-radius:12px;padding:8px 20px;font-size:30px}
+.sim{background:#ffd23f;color:#111;border-radius:12px;padding:8px 18px;font-size:30px;font-weight:900;letter-spacing:2px}
+.prod{width:200px;height:240px;border-radius:30px;background:linear-gradient(135deg,#ff9a3d,#e85d04);box-shadow:inset -26px -26px 40px #0004,0 24px 40px #0008}
+.prod:after{content:"";position:absolute;left:35px;right:35px;top:85px;height:60px;border-radius:12px;background:#fff}
+.av{width:74px;height:74px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px}
+.bid{left:30px;width:400px;display:flex;align-items:center;gap:18px;background:#000a;border-radius:50px;padding:10px 24px 10px 10px;font-size:38px}
+.timer{font-variant-numeric:tabular-nums;font-weight:900;background:#000c;border:5px solid #ff7a1a;border-radius:28px;text-align:center;box-shadow:0 0 50px #ff7a1a88}
+.card{width:300px;height:330px;border-radius:30px;background:#fff;color:#0a1b47;box-shadow:0 30px 50px #0007}
+.card i{position:absolute;left:30px;right:30px;top:30px;height:190px;border-radius:18px;background:#d8deee}
+.card b{position:absolute;left:30px;bottom:54px;width:200px;height:24px;border-radius:12px;background:#aab4d4}
+.card u{position:absolute;left:30px;bottom:24px;width:120px;height:20px;border-radius:12px;background:#d8deee}
+#cap{left:70px;width:940px;top:1500px;text-align:center;font-size:48px;line-height:1.25}
+#cap span{background:#000c;padding:6px 18px;border-radius:14px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#brand{left:0;width:1080px;top:110px;text-align:center;font-size:30px;letter-spacing:8px;color:#9fb3e8}
+#prog{left:0;top:0;height:12px;background:#ff7a1a}
+#flash{inset:0;background:#fff;opacity:0}
+</style>
+<body>
+<div class=a id=bg></div>
+<canvas id=c></canvas>
+
+<!-- 1 gancho -->
+<div class="a sc" id=s0>
+ <div class="a h" id=h0 style="top:210px;font-size:118px"><span>Leilão no</span><br><span class=o>TikTok Shop?</span></div>
+ <div class="a timer" id=t0 style="left:370px;top:1360px;width:340px;font-size:86px;padding:8px">00:10</div>
+</div>
+
+<!-- 2 e 3 live -->
+<div class="a sc" id=s1>
+ <div class="a h" id=h1 style="top:220px;font-size:128px"></div>
+ <div class="a" id=ph style="inset:0;transform-origin:540px 950px">
+  <div class="a phone">
+   <div class="a live">● AO VIVO</div><div class="a sim" style="right:26px;top:30px">SIMULAÇÃO</div>
+   <div class="a prod" id=p1 style="left:196px;top:130px"></div>
+   <div class="a" style="left:0;width:592px;top:400px;text-align:center;font-size:30px;color:#b8c6f0">LANCE ATUAL</div>
+   <div class="a o" id=price style="left:0;width:592px;top:436px;text-align:center;font-size:120px;font-weight:900">R$ 30</div>
+   <div class="a bid" id=b0 style="top:570px"><div class=av style="background:#7b5cff">A</div>Ana<b style="margin-left:auto">R$ 30</b></div>
+   <div class="a bid" id=b1 style="top:664px"><div class=av style="background:#00a8a8">B</div>Bruno<b style="margin-left:auto">R$ 35</b></div>
+   <div class="a bid" id=b2 style="top:758px"><div class=av style="background:#e8488a">C</div>Carla<b style="margin-left:auto">R$ 40</b></div>
+  </div>
+  <div class="a timer" id=t1 style="left:390px;top:1330px;width:300px;font-size:76px;padding:8px">00:05</div>
+  <div class="a" id=win style="left:250px;top:1000px;width:580px;background:#12b85a;border:8px solid #fff;border-radius:40px;text-align:center;padding:26px;font-size:64px;font-weight:900;box-shadow:0 0 80px #2ee67caa">✓ VENCEDOR<div style="font-size:40px">Carla · R$ 40</div></div>
+ </div>
+</div>
+
+<!-- 4 alerta -->
+<div class="a sc" id=s3>
+ <div class="a" id=al style="inset:0;background:radial-gradient(800px 800px at 50% 50%,#ff7a1a55,transparent 70%)"></div>
+ <div class="a h" id=h3 style="top:210px;font-size:104px"><span class=o>⚠ Cuidado com</span><br><span>seus anúncios!</span></div>
+ <div class="a" style="left:80px;top:520px;width:640px;height:90px;border-radius:50px;background:#fff;color:#6a759b;font-size:36px;padding:24px 40px">🔍 Buscar produtos</div>
+ <div class="a card" style="left:80px;top:650px"><i></i><b></b><u></u></div>
+ <div class="a card" style="left:420px;top:650px"><i></i><b></b><u></u></div>
+ <div class="a card" style="left:80px;top:1010px"><i></i><b></b><u></u></div>
+ <div class="a" id=hole style="left:420px;top:1010px;width:300px;height:330px;border-radius:30px;border:8px dashed #ff7a1a;text-align:center;padding-top:110px;font-size:36px;line-height:1.3" >FORA DA<br>BUSCA</div>
+ <div class="a phone" style="left:750px;top:760px;width:270px;height:500px;border-radius:44px;border-width:10px"><div class="a live" style="left:16px;top:18px;font-size:22px">● AO VIVO</div><div class="a sim" style="left:20px;bottom:18px;font-size:22px">SIMULAÇÃO</div></div>
+ <div class="a card" id=fly style="left:420px;top:1010px;outline:10px solid #ff7a1a"><i style="background:#ff8c2b"></i><b></b><u></u></div>
+</div>
+
+<!-- 5 dica -->
+<div class="a sc" id=s4>
+ <div class="a h" id=h4 style="top:220px;font-size:80px"><span>Teste sem sacrificar</span><br><span class=g>a margem</span></div>
+ <div class="a" style="left:90px;top:1140px;width:430px;text-align:center;font-size:36px;line-height:1.3">ITEM SEPARADO<br>PARA O LEILÃO</div>
+ <div class="a" id=calc style="left:570px;top:560px;width:420px;background:#111a36;border:6px solid #52639c;border-radius:44px;padding:30px;box-shadow:0 40px 60px #0009">
+  <div id=scr style="background:#dfffe9;color:#0a2a18;border-radius:20px;height:150px;font-size:34px;text-align:center;padding-top:30px;line-height:1.3"></div>
+  <div id=keys style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px"></div>
+ </div>
+ <div class="a" style="left:110px;top:1260px;width:860px;height:56px;border-radius:30px;background:#fff2"><div id=bar style="height:56px;border-radius:30px;background:#2ee67c;box-shadow:0 0 40px #2ee67c"></div></div>
+ <div class="a g" id=mok style="left:0;width:1080px;top:1350px;text-align:center;font-size:58px;font-weight:900">✓ MARGEM PROTEGIDA</div>
+</div>
+
+<!-- 6 CTA -->
+<div class="a sc" id=s5>
+ <div class="a h" id=q style="top:230px;font-size:100px"><span>Qual produto</span><br><span>você colocaria</span><br><span class=o>em leilão?</span></div>
+ <div class="a" id=cta style="left:100px;width:880px;top:1250px;background:#12b85a;border-radius:44px;text-align:center;padding:28px;font-size:70px;font-weight:900">COMENTA AQUI! 👇<div style="font-size:46px;font-weight:800">@rogeriowilbert</div></div>
+</div>
+
+<div class="a" id=brand>SELLER NA PRÁTICA</div>
+<div class="a" id=cap></div>
+<div class="a" id=prog></div>
+<div class="a" id=flash></div>
+<script type=importmap>{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type=module src=main.js></script>
