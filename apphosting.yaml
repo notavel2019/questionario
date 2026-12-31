@@ -5,3 +5,12 @@ runConfig:
   # Increase this value if you'd like to automatically spin up
   # more instances in response to increased traffic.
   maxInstances: 1
+
+# Para ativar o envio por WhatsApp, descomente o bloco abaixo e preencha o
+# número (DDI + DDD + número, só dígitos, sem "+").
+# env:
+#   - variable: NEXT_PUBLIC_WHATSAPP_NUMBER
+#     value: "" # a preencher
+#     availability:
+#       - BUILD
+#       - RUNTIME

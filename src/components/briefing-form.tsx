@@ -39,6 +39,8 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
+const whatsAppNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
+
 const formFields = [
   { name: 'companyName', label: 'Nome da sua empresa e o que ela faz?', placeholder: 'Ex: Notável Mídia. Somos uma agência de marketing digital...', icon: Building2, type: 'textarea' },
   { name: 'city', label: 'Em que cidade ela está localizada?', placeholder: 'Ex: São Paulo, SP', icon: MapPin, type: 'input' },
@@ -95,10 +97,16 @@ export function BriefingForm() {
   };
 
   const handleSendWhatsApp = () => {
-    // Insira seu número de WhatsApp aqui
-    const yourWhatsAppNumber = '5511999999999';
+    if (!whatsAppNumber) {
+      toast({
+        variant: "destructive",
+        title: "WhatsApp não configurado",
+        description: 'Use "Copiar Texto" e envie a mensagem à equipe da Notável.',
+      });
+      return;
+    }
     const encodedMessage = encodeURIComponent(whatsAppMessage);
-    window.open(`https://wa.me/${yourWhatsAppNumber}?text=${encodedMessage}`, '_blank');
+    window.open(`https://wa.me/${whatsAppNumber}?text=${encodedMessage}`, '_blank');
   };
 
   const handleDialogClose = () => {
